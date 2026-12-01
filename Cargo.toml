@@ -1,0 +1,14 @@
+[package]
+name = "AdventOfCode2026"
+version = "0.1.0"
+authors = ["Ronak Nisher <nisher.ronak@gmail.com>"]
+edition = "2024"
+
+[dependencies]
+itertools = "0.15.0"
+num = "0.4.3"
+regex = "1.13.2"
+
+[[bin]]
+name = "aoc"
+path = "src/main.rs"
