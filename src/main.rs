@@ -1,6 +1,8 @@
 use std::env;
 use std::fs;
 
+mod day01;
+
 fn main() {
     let args: Vec<String> = env::args().collect();
     println!("{:?}", args);
@@ -13,6 +15,7 @@ fn main() {
     let contents = fs::read_to_string(filepath).expect("Should have been able to read the file");
 
     match day.as_str() {
+        "01" => day01::solve(contents),
         _ => println!("No solution for day {}", day),
     }
 }
