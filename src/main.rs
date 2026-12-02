@@ -2,6 +2,7 @@ use std::env;
 use std::fs;
 
 mod day01;
+mod day02;
 
 fn main() {
     let args: Vec<String> = env::args().collect();
@@ -16,6 +17,7 @@ fn main() {
 
     match day.as_str() {
         "01" => day01::solve(contents),
+        "02" => day02::solve(contents),
         _ => println!("No solution for day {}", day),
     }
 }
