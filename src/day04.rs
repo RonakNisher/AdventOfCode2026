@@ -15,12 +15,10 @@ fn get_min_instruction_len(line: &str) -> usize {
         let mut repeated_instruction = instructions[..min_len].to_vec();
 
         let matches = instructions.chunks(min_len).all(|chunk| {
-            // let chunk_chars = chunk.to_vec();
             check_match(&mut repeated_instruction[..chunk.len()], chunk)
         });
 
         if matches {
-            // println!("Found repeated instruction: {:?}, Len {}", repeated_instruction, repeated_instruction.len());
             return repeated_instruction.len();
         }
     }
