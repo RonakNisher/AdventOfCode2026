@@ -1,9 +1,8 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 fn get_shortest_path(lights_map: &HashMap<&str, Vec<&str>>, start: &str, end: &str) -> Vec<String> {
-    let mut visited = HashMap::new();
+    let mut visited = HashSet::from([start]);
     let mut queue = VecDeque::from([(start, vec![start.to_string()])]);
-    visited.insert(start, true);
 
     while let Some((current, path)) = queue.pop_front() {
         if current == end {
@@ -11,7 +10,7 @@ fn get_shortest_path(lights_map: &HashMap<&str, Vec<&str>>, start: &str, end: &s
         }
         if let Some(neighbors) = lights_map.get(current) {
             for &neighbor in neighbors {
-                if visited.insert(neighbor, true).is_some() {
+                if !visited.insert(neighbor) {
                     continue;
                 }
                 let mut new_path = path.clone();
@@ -31,10 +30,8 @@ fn get_possible_triangulated_coordinates(
     let mut possible_coordinates: Vec<HashSet<(i32, i32)>> = Vec::new();
 
     for (id, (x, y)) in known_coordinates {
-        let path = get_shortest_path(lights_map, &id, target);
-        let Some(distance) = path.len().checked_sub(1) else {
-            return HashSet::new();
-        };
+        let path = get_shortest_path(lights_map, id, target);
+        let distance = path.len() - 1;
 
         let r = distance as i32;
         let coordinates = (0..=r)
@@ -56,7 +53,8 @@ fn get_possible_triangulated_coordinates(
     for coordinates in candidates {
         intersection.retain(|coord| coordinates.contains(coord));
     }
-    intersection.into_iter().collect::<HashSet<(i32, i32)>>()
+
+    intersection
 }
 
 pub fn solve(input: String) {
@@ -66,54 +64,57 @@ pub fn solve(input: String) {
     let mut lights_map: HashMap<&str, Vec<&str>> = HashMap::new();
 
     input.lines().for_each(|line| {
-        let (source, destinations) = line.trim().split_once("-").unwrap();
+        let (source, destinations) = line.trim().split_once('-').unwrap();
 
-        for destination in destinations.split(",") {
-            lights_map.entry(source).or_insert(Vec::new()).push(destination);
-            lights_map.entry(destination).or_insert(Vec::new()).push(source);
+        for destination in destinations.split(',') {
+            lights_map.entry(source).or_default().push(destination);
+            lights_map.entry(destination).or_default().push(source);
         }
 
     });
 
-    let mut corners = Vec::new();
-
-    for (source, destinations) in &lights_map {
-        if destinations.len() == 2 {
-            corners.push(source);
-        }
-    }
+    // Find all corners (nodes with exactly 2 connections) and then find 2 edges that connect those corners (one edge for each distinct pair)
+    let corners: Vec<_> = lights_map
+        .iter()
+        .filter(|(_, destinations)| destinations.len() == 2)
+        .map(|(&source, _)| source)
+        .collect();
 
     let corner_1_index = 0 ;
     let mut corner_2_index = 0;
     let corner_1 = corners[0];
-    let mut shortest_path_len = 100000;
+    let mut shortest_path_len = usize::MAX;
     let mut shortest_path_edge1 = Vec::new();
+
     // find corner 2 (shortest path among the other 3 corners)
-    corners.iter().enumerate().for_each(|(i, &corner)| {
+    for (i, &corner) in corners.iter().enumerate() {
         if corner == corner_1 {
-            return;
+            continue;
         }
 
         let path = get_shortest_path(&lights_map, corner_1, corner);
         if path.len() < shortest_path_len {
             shortest_path_len = path.len();
             corner_2_index = i;
-            shortest_path_edge1 = path.clone();
-        }
-    });
-
-    // Other 2 corners
-    let mut other_corners = Vec::new();
-    for (i, &corner) in corners.iter().enumerate() {
-        if i != corner_1_index && i != corner_2_index {
-            other_corners.push(corner);
+            shortest_path_edge1 = path;
         }
     }
 
+    // Other 2 corners (the remaining coordinates after selecting corner 1 and corner 2)
+    let other_corners: Vec<_> = corners
+        .iter()
+        .copied()
+        .enumerate()
+        .filter(|(i, _)| *i != corner_1_index && *i != corner_2_index)
+        .map(|(_, corner)| corner)
+        .collect();
+
     let shortest_path_edge2 = get_shortest_path(&lights_map, other_corners[0], other_corners[1]);
+
+    // Get the mid points of the 2 edges
     let mid_point_1 = &shortest_path_edge1[shortest_path_edge1.len() / 2];
     let mid_point_2 = &shortest_path_edge2[shortest_path_edge2.len() / 2];
-    
+
     // Result will be the midpoint of the shortest path between the midpoints of the two edges
     let mid_point_path = get_shortest_path(&lights_map, mid_point_1, mid_point_2);
 
@@ -127,6 +128,7 @@ pub fn solve(input: String) {
     ];
 
     // Find 3 more targets that have unique triangulated coordinates based on the given ids
+    // This is needed because just the initial set is not enough to narrow down to just 1 set of coordinates
     for i in 4..100 {
         let id = i.to_string();
         let triangulated_coords = get_possible_triangulated_coordinates(&id, &lights_map, &original_coords);
