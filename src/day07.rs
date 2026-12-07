@@ -1,5 +1,13 @@
 use std::{collections::{HashMap, HashSet}};
 use regex::Regex;
+use std::sync::LazyLock;
+
+static AT_REGEX: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(\w+) is at ([-+]?\d+),([-+]?\d+)").unwrap());
+static FROM_REGEX: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(\w+) is ([-+]?\d+),([-+]?\d+) from (\w+)").unwrap());
+static BETWEEN_REGEX: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(\w+) is between (\w+) and (\w+)").unwrap());
 
 #[derive(Debug, PartialEq, Eq, Hash, Clone, Copy)]
 enum EquationType {
@@ -8,7 +16,6 @@ enum EquationType {
     Between,
 }
 
-#[derive(Debug, PartialEq, Eq, Hash)]
 struct Location {
     id: String,
     needs: Vec<String>,
@@ -65,24 +72,17 @@ fn solve_equations(equations_map: &mut HashMap<(String, EquationType), Location>
 }
 
 fn parse_line(line: &str) -> Location {
-    let at_regex = Regex::new(r"(\w+) is at (([-+]?)(\d+)),(([-+]?)(\d+))").unwrap();
-    let from_regex = Regex::new(r"(\w+) is (([-+]?)(\d+)),(([-+]?)(\d+)) from (\w+)").unwrap();
-    let between_regex = Regex::new(r"(\w+) is between (\w+) and (\w+)").unwrap();
-
-    if at_regex.is_match(line) {
-        let caps = at_regex.captures(line).unwrap();
+    if let Some(caps) = AT_REGEX.captures(line) {
         let id = caps.get(1).unwrap().as_str().to_string();
         let needs = Vec::new();
-        return Location { id, needs, equation_type: EquationType::At, coordinates: (caps.get(4).unwrap().as_str().parse().unwrap(), caps.get(5).unwrap().as_str().parse().unwrap()) };
+        return Location { id, needs, equation_type: EquationType::At, coordinates: (caps.get(2).unwrap().as_str().parse().unwrap(), caps.get(3).unwrap().as_str().parse().unwrap()) };
     }
-    else if from_regex.is_match(line) {
-        let caps = from_regex.captures(line).unwrap();
+    else if let Some(caps) = FROM_REGEX.captures(line) {
         let id: String = caps.get(1).unwrap().as_str().to_string();
-        let needs = vec![caps.get(8).unwrap().as_str().to_string()];
-        return Location { id, needs, equation_type: EquationType::From, coordinates: (caps.get(2).unwrap().as_str().parse().unwrap(), caps.get(5).unwrap().as_str().parse().unwrap()) };
+        let needs = vec![caps.get(4).unwrap().as_str().to_string()];
+        return Location { id, needs, equation_type: EquationType::From, coordinates: (caps.get(2).unwrap().as_str().parse().unwrap(), caps.get(3).unwrap().as_str().parse().unwrap()) };
     }
-    else if between_regex.is_match(line) {
-        let caps = between_regex.captures(line).unwrap();
+    else if let Some(caps) = BETWEEN_REGEX.captures(line) {
         let id = caps.get(1).unwrap().as_str().to_string();
         let needs = vec![caps.get(2).unwrap().as_str().to_string(), caps.get(3).unwrap().as_str().to_string()];
         return Location { id, needs, equation_type: EquationType::Between, coordinates: (0, 0) };
