@@ -24,6 +24,17 @@ fn merge_ranges(possible_numbers: &Vec<(i128, i128)>) -> Vec<(i128, i128)> {
     merged_possible_numbers
 }
 
+fn match_if_condition(new_acc: i128, caps: &regex::Captures<'_>) -> bool {
+    let op = &caps[3];
+    let cond_value: i128 = caps[4].parse().unwrap();
+    match op {
+        "<" => if new_acc >= cond_value as i128 { return false; },
+        ">" => if new_acc <= cond_value as i128 { return false; },
+        _ => panic!("Unexpected operator: {}", op),
+    }
+    true
+}
+
 pub fn solve(input: String) {
     let result;
     let result_part2;
@@ -209,15 +220,4 @@ pub fn solve(input: String) {
     println!("Solved Part 1: {}", result);
     println!("Solved Part 2: {}", result_part2);
     println!("*******************");
-}
-
-fn match_if_condition(new_acc: i128, caps: &regex::Captures<'_>) -> bool {
-    let op = &caps[3];
-    let cond_value: i128 = caps[4].parse().unwrap();
-    match op {
-        "<" => if new_acc >= cond_value as i128 { return false; },
-        ">" => if new_acc <= cond_value as i128 { return false; },
-        _ => panic!("Unexpected operator: {}", op),
-    }
-    true
 }
