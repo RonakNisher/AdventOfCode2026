@@ -71,7 +71,7 @@ pub fn solve(input: String) {
 
 
     input.lines().rev().for_each(|line| {
-        // Merge contiguous ranges if possible to reduce the number of ranges to consider
+        // Merge contiguous ranges, if possible, to reduce the number of ranges to consider
         possible_numbers.sort_by(|a, b| a.0.cmp(&b.0));
         possible_numbers = merge_ranges(&possible_numbers);                
 
